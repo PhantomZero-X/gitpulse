@@ -20,6 +20,17 @@ function ForkIcon() {
   );
 }
 
+function TrendIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1.5 11.5 6 7l3 3 5.5-5.5M10 4.5h4.5V9" />
+    </svg>
+  );
+}
+
+/** Owner avatar from GitHub's public avatar redirect (works for users and orgs). */
+export const ownerAvatar = (owner: string, size = 80) => `https://github.com/${encodeURIComponent(owner)}.png?size=${size}`;
+
 export default function RepoCard({
   repo,
   rank,
@@ -42,9 +53,20 @@ export default function RepoCard({
   const isNew = marks.some((m) => m.kind === "new");
   const starBump = marks.find((m): m is Extract<Mark, { kind: "stars" }> => m.kind === "stars");
   const rankMove = marks.find((m): m is Extract<Mark, { kind: "rank" }> => m.kind === "rank");
+  const period = repo.period ? RANGE_LABEL[repo.period] : (periodLabel ?? "");
+  const cls = ["card", rank === undefined && "card--norank", rank !== undefined && rank <= 3 && "card--top", isNew && "card--new", starBump && "card--bump"]
+    .filter(Boolean)
+    .join(" ");
+
+  const label = (
+    <>
+      <span className="card__owner">{repo.owner} / </span>
+      <span className="card__name">{repo.name}</span>
+    </>
+  );
 
   return (
-    <article className={`card${isNew ? " card--new" : ""}${starBump ? " card--bump" : ""}`}>
+    <article className={cls}>
       {rank !== undefined && (
         <div className="card__rank" aria-label={`Rank ${rank}`}>
           <span>{rank}</span>
@@ -56,19 +78,29 @@ export default function RepoCard({
           )}
         </div>
       )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="card__avatar" src={ownerAvatar(repo.owner)} alt={`${repo.owner} avatar`} width={40} height={40} loading="lazy" decoding="async" />
       <div className="card__body">
-        <H className="card__title">
-          {repo.page ? (
-            <Link href={`/repo/${repo.owner}/${repo.name}/`} prefetch={false}>
-              <span className="card__owner">{repo.owner} /</span> {repo.name}
-            </Link>
-          ) : (
-            <a href={repo.url} target="_blank" rel="noopener">
-              <span className="card__owner">{repo.owner} /</span> {repo.name}
-            </a>
+        <div className="card__head">
+          <H className="card__title">
+            {repo.page ? (
+              <Link href={`/repo/${repo.owner}/${repo.name}/`} prefetch={false}>
+                {label}
+              </Link>
+            ) : (
+              <a href={repo.url} target="_blank" rel="noopener">
+                {label}
+              </a>
+            )}
+            {isNew && <span className="badge badge--new">New</span>}
+          </H>
+          {repo.periodStars !== null && (
+            <span className="gain" title={`${fmtFull(repo.periodStars)} stars gained ${period}`}>
+              <TrendIcon />+{fmtFull(repo.periodStars)} {period}
+              {starBump && <em className="bump">+{starBump.delta}</em>}
+            </span>
           )}
-          {isNew && <span className="badge badge--new">New</span>}
-        </H>
+        </div>
         {repo.description && <p className="card__desc">{repo.description}</p>}
         <div className="card__meta">
           {repo.language && (
@@ -94,12 +126,6 @@ export default function RepoCard({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img key={c.login} src={c.avatar} alt={`@${c.login}`} title={`@${c.login}`} width={20} height={20} loading="lazy" decoding="async" />
               ))}
-            </span>
-          )}
-          {repo.periodStars !== null && (
-            <span className="gain">
-              +{fmtFull(repo.periodStars)} {repo.period ? RANGE_LABEL[repo.period] : (periodLabel ?? "")}
-              {starBump && <em className="bump">+{starBump.delta}</em>}
             </span>
           )}
         </div>

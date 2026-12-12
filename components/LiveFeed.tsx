@@ -29,7 +29,10 @@ export default function LiveFeed({
   endpoint,
   periodLabel,
   emptyText = "Nothing here right now. Check back in a few minutes.",
+  headingLevel = 2,
 }: {
+  /** Heading level for card titles, so each page keeps a clean h1 > h2 > h3 outline. */
+  headingLevel?: 2 | 3;
   initial: Feed;
   /** Static JSON file republished on every build. */
   endpoint: string;
@@ -179,17 +182,16 @@ export default function LiveFeed({
           )}
         </div>
         <div className="toolbar__controls">
-          <input
-            type="search"
-            className="search"
-            placeholder="Filter repos…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            aria-label="Filter repositories"
-          />
+          <label className="search">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input type="search" placeholder="Filter repos…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter repositories" />
+          </label>
           <select className="select" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
             <option value="rank">Trending</option>
-            <option value="gain">Most stars {periodLabel ?? "gained"}</option>
+            <option value="gain">Top gainers</option>
             <option value="stars">Total stars</option>
           </select>
         </div>
@@ -201,7 +203,7 @@ export default function LiveFeed({
         <ol className="cards">
           {visible.map(({ r, rank }) => (
             <li key={r.fullName}>
-              <RepoCard repo={r} rank={rank} periodLabel={periodLabel} marks={marks[r.fullName]} live={live[r.fullName]} />
+              <RepoCard repo={r} rank={rank} periodLabel={periodLabel} marks={marks[r.fullName]} live={live[r.fullName]} headingLevel={headingLevel} />
             </li>
           ))}
         </ol>

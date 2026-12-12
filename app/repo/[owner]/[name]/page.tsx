@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import RepoCard from "@/components/RepoCard";
-import { JsonLd, Sidebar } from "@/components/Chrome";
+import RepoCard, { ownerAvatar } from "@/components/RepoCard";
+import { GitHubIcon, JsonLd, Sidebar } from "@/components/Chrome";
 import { MiniList } from "@/components/TrendingView";
 import { getRepo, getTrending, pageSet, withPages } from "@/lib/github";
 import { ago, dateLabel, fmt, fmtFull } from "@/lib/format";
@@ -106,18 +106,22 @@ export default async function RepoPage({ params }: Props) {
         </nav>
 
         <header className="repo-head">
-          {d?.ownerAvatar && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={`${d.ownerAvatar}${d.ownerAvatar.includes("?") ? "&" : "?"}s=96`} alt="" width={56} height={56} className="repo-head__avatar" />
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={d?.ownerAvatar ? `${d.ownerAvatar}${d.ownerAvatar.includes("?") ? "&" : "?"}s=128` : ownerAvatar(repo.owner, 128)}
+            alt={`${repo.owner} avatar`}
+            width={64}
+            height={64}
+            className="repo-head__avatar"
+          />
           <div>
             <h1>
-              <span className="card__owner">{repo.owner} /</span> {repo.name}
+              <span className="card__owner">{repo.owner} / </span>{repo.name}
             </h1>
             {repo.description && <p className="repo-head__desc">{repo.description}</p>}
             <div className="repo-head__actions">
               <a className="btn btn--primary" href={repo.url} target="_blank" rel="noopener">
-                Open on GitHub
+                <GitHubIcon /> Open on GitHub
               </a>
               {d?.homepage && /^https?:\/\//.test(d.homepage) && (
                 <a className="btn" href={d.homepage} target="_blank" rel="noopener nofollow">
@@ -161,7 +165,7 @@ export default async function RepoPage({ params }: Props) {
         {d?.archived && <p className="notice">This repository is archived and read-only.</p>}
 
         {(cats.length > 0 || (d?.topics?.length ?? 0) > 0) && (
-          <section>
+          <section className="topics">
             <h2 className="section-title">Topics</h2>
             <ul className="chips">
               {cats.map((c) => (

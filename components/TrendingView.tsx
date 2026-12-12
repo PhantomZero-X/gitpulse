@@ -17,6 +17,8 @@ export default function TrendingView({
   activeCategory,
   aside,
   ranges,
+  hero,
+  listTitle,
 }: {
   title: string;
   intro: React.ReactNode;
@@ -29,16 +31,27 @@ export default function TrendingView({
   activeCategory?: string;
   aside?: React.ReactNode;
   ranges?: Range[];
+  /** Full-width block above the columns; replaces the default h1 + intro (home hero). */
+  hero?: React.ReactNode;
+  /** When set, the list gets an h2 section heading and card titles become h3. */
+  listTitle?: string;
 }) {
   return (
+    <>
+    {hero}
     <div className="layout">
       <main className="main">
-        <div className="hero">
-          <h1>{title}</h1>
-          <p>{intro}</p>
+        {!hero && (
+          <div className="hero">
+            <h1>{title}</h1>
+            <p>{intro}</p>
+          </div>
+        )}
+        <div className="section-head">
+          {listTitle && <h2 className="section-title">{listTitle}</h2>}
+          <RangeTabs base={base} active={range} ranges={ranges} />
         </div>
-        <RangeTabs base={base} active={range} ranges={ranges} />
-        <LiveFeed initial={feed} endpoint={feedUrl(feedKey)} periodLabel={RANGE_LABEL[range]} />
+        <LiveFeed initial={feed} endpoint={feedUrl(feedKey)} periodLabel={RANGE_LABEL[range]} headingLevel={listTitle ? 3 : 2} />
         <JsonLd data={itemListLd(title, path, feed.repos)} />
       </main>
       <div className="side">
@@ -46,6 +59,7 @@ export default function TrendingView({
         <Sidebar activeLang={activeLang} activeCategory={activeCategory} />
       </div>
     </div>
+    </>
   );
 }
 

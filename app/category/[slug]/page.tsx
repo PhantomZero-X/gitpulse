@@ -56,6 +56,7 @@ export default async function CategoryPage({ params }: Props) {
         <LiveFeed
           initial={feed}
           endpoint={feedUrl(`cat-${cat.slug}`)}
+          headingLevel={3}
           emptyText={`No ${cat.short} repos on GitHub's trending lists at the moment. The new-this-week list below is still worth a look.`}
         />
 

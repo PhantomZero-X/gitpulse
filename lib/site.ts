@@ -8,6 +8,9 @@ export const SITE_TAGLINE = "What GitHub is building right now";
 export const SITE_DESCRIPTION =
   "Real-time GitHub trends. The fastest-rising repositories in AI, developer tools, web, DevOps, security and every major language, with live star counts.";
 
+/** Source repository, linked from the header. */
+export const REPO_URL = "https://github.com/PhantomZero-X/gitpulse";
+
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 /** Public site root including the base path, without a trailing slash. */
