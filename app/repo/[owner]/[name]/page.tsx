@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import RepoCard, { ownerAvatar } from "@/components/RepoCard";
 import { GitHubIcon, JsonLd, Sidebar } from "@/components/Chrome";
 import { MiniList } from "@/components/TrendingView";
+import TrendHistory from "@/components/TrendHistory";
 import { getRepo, getTrending, pageSet, withPages } from "@/lib/github";
+import { getHistory, withTrends } from "@/lib/history";
 import { ago, dateLabel, fmt, fmtFull } from "@/lib/format";
 import { breadcrumbLd } from "@/lib/seo";
 import { abs, OG_IMAGE } from "@/lib/site";
@@ -30,8 +32,8 @@ async function load(params: Props["params"]) {
   if (!SAFE.test(owner) || !SAFE.test(name)) notFound();
   const [detail, daily, weekly] = await Promise.all([
     getRepo(owner, name),
-    getTrending("daily").then(withPages),
-    getTrending("weekly").then(withPages),
+    getTrending("daily").then(withPages).then(withTrends),
+    getTrending("weekly").then(withPages).then(withTrends),
   ]);
   const key = `${owner}/${name}`.toLowerCase();
   const inDaily = daily.repos.findIndex((r) => r.fullName.toLowerCase() === key);
@@ -67,6 +69,9 @@ function Stat({ label, value, title }: { label: string; value: string; title?: s
 
 export default async function RepoPage({ params }: Props) {
   const { repo, detail, daily, weekly, inDaily, inWeekly } = await load(params);
+  const history = await getHistory();
+  const histKey = Object.keys(history.repos).find((k) => k.toLowerCase() === repo.fullName.toLowerCase());
+  const rec = histKey ? history.repos[histKey] : undefined;
   const d: RepoDetail | null = detail;
   const path = `/repo/${repo.owner}/${repo.name}`;
   const cats = categoriesFor(`${repo.name.replace(/[-_]/g, " ")} ${repo.description} ${(d?.topics ?? []).join(" ")}`);
@@ -151,6 +156,8 @@ export default async function RepoPage({ params }: Props) {
             </ul>
           </section>
         )}
+
+        {rec && <TrendHistory rec={rec} updatedAt={history.updatedAt} />}
 
         <dl className="stats">
           <Stat label="Stars" value={fmt(repo.stars)} title={fmtFull(repo.stars)} />

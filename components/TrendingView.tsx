@@ -75,10 +75,25 @@ export function RepoLink({ repo, children }: { repo: Repo; children: React.React
   );
 }
 
-export function MiniList({ title, repos, href, label }: { title: string; repos: Repo[]; href?: string; label?: (r: Repo) => string }) {
+export function MiniList({
+  title,
+  repos,
+  href,
+  label,
+  numbered = true,
+  muted = false,
+}: {
+  title: string;
+  repos: Repo[];
+  href?: string;
+  label?: (r: Repo) => string;
+  numbered?: boolean;
+  /** Muted values (e.g. "was #4") instead of green gains. */
+  muted?: boolean;
+}) {
   if (!repos.length) return null;
   return (
-    <section className="panel">
+    <section className={`panel${numbered ? "" : " panel--plain"}${muted ? " panel--mutedvals" : ""}`}>
       <h2 className="panel__title">
         {title}
         {href && (

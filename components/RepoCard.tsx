@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { fmt, fmtFull } from "@/lib/format";
 import { RANGE_LABEL, type Repo } from "@/lib/types";
+import Sparkline, { FlameIcon, sparkLabel } from "./Sparkline";
 
 export type Mark = { kind: "new" } | { kind: "stars"; delta: number } | { kind: "rank"; delta: number };
 
@@ -50,9 +51,14 @@ export default function RepoCard({
   const stars = live !== undefined && live > repo.stars ? live : repo.stars;
   const liveGain = stars - repo.stars;
   const H = headingLevel === 2 ? "h2" : "h3";
+  const h = repo.h;
   const isNew = marks.some((m) => m.kind === "new");
+  const firstTime = !isNew && h?.nw === true;
   const starBump = marks.find((m): m is Extract<Mark, { kind: "stars" }> => m.kind === "stars");
-  const rankMove = marks.find((m): m is Extract<Mark, { kind: "rank" }> => m.kind === "rank");
+  const liveMove = marks.find((m): m is Extract<Mark, { kind: "rank" }> => m.kind === "rank");
+  // A rank change seen live in this tab wins; otherwise show the change recorded in the trend history.
+  const rankMove = liveMove ?? (h?.rd ? { kind: "rank" as const, delta: h.rd } : undefined);
+  const rankWhy = liveMove ? "since the last update" : h?.rdv === "day" ? "since yesterday" : "since the previous build";
   const period = repo.period ? RANGE_LABEL[repo.period] : (periodLabel ?? "");
   const cls = ["card", rank === undefined && "card--norank", rank !== undefined && rank <= 3 && "card--top", isNew && "card--new", starBump && "card--bump"]
     .filter(Boolean)
@@ -71,7 +77,7 @@ export default function RepoCard({
         <div className="card__rank" aria-label={`Rank ${rank}`}>
           <span>{rank}</span>
           {rankMove && (
-            <small className={rankMove.delta > 0 ? "up" : "down"}>
+            <small className={rankMove.delta > 0 ? "up" : "down"} title={`${rankMove.delta > 0 ? "Up" : "Down"} ${Math.abs(rankMove.delta)} ${rankWhy}`}>
               {rankMove.delta > 0 ? "↑" : "↓"}
               {Math.abs(rankMove.delta)}
             </small>
@@ -93,11 +99,21 @@ export default function RepoCard({
               </a>
             )}
             {isNew && <span className="badge badge--new">New</span>}
+            {firstTime && (
+              <span className="badge badge--new" title="First time on GitHub's daily trending list">
+                New
+              </span>
+            )}
           </H>
-          {repo.periodStars !== null && (
-            <span className="gain" title={`${fmtFull(repo.periodStars)} stars gained ${period}`}>
-              <TrendIcon />+{fmtFull(repo.periodStars)} {period}
-              {starBump && <em className="bump">+{starBump.delta}</em>}
+          {(repo.periodStars !== null || h?.sp) && (
+            <span className="card__pulse">
+              {h?.sp && <Sparkline points={h.sp} label={sparkLabel(h.sp, h.spw)} />}
+              {repo.periodStars !== null && (
+                <span className="gain" title={`${fmtFull(repo.periodStars)} stars gained ${period}`}>
+                  <TrendIcon />+{fmtFull(repo.periodStars)} {period}
+                  {starBump && <em className="bump">+{starBump.delta}</em>}
+                </span>
+              )}
             </span>
           )}
         </div>
@@ -120,6 +136,12 @@ export default function RepoCard({
           <span className="meta" title={`${fmtFull(repo.forks)} forks`}>
             <ForkIcon /> {fmt(repo.forks)}
           </span>
+          {h && h.st >= 2 && (
+            <span className="streak" title={`On GitHub's daily trending list ${h.st} days in a row`}>
+              <FlameIcon />
+              {h.st}-day streak
+            </span>
+          )}
           {repo.builtBy.length > 0 && (
             <span className="avatars" aria-label="Built by">
               {repo.builtBy.slice(0, 5).map((c) => (

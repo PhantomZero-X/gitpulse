@@ -1,4 +1,5 @@
 import { getTrending, trendingInCategory, withPages } from "./github";
+import { withTrends } from "./history";
 import { asset } from "./site";
 import { CATEGORIES, findCategory, findLanguage, LANGUAGES } from "./taxonomy";
 import type { Feed, Range } from "./types";
@@ -26,6 +27,11 @@ export function allFeedKeys(): string[] {
 export const feedUrl = (key: string) => asset(`/data/${key}.json`);
 
 export async function loadFeed(key: string): Promise<Feed | null> {
+  const feed = await loadRaw(key);
+  return feed ? withTrends(feed) : null;
+}
+
+async function loadRaw(key: string): Promise<Feed | null> {
   let m = key.match(/^trending-(daily|weekly|monthly)$/);
   if (m) return withPages(await getTrending(m[1] as Range));
   m = key.match(/^lang-([a-z0-9-]+)-(daily|weekly)$/);

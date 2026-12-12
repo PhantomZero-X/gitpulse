@@ -6,7 +6,7 @@ import { ago } from "@/lib/format";
 import { POLL_MS, STARS_MS } from "@/lib/site";
 import type { Feed } from "@/lib/types";
 
-type Sort = "rank" | "gain" | "stars";
+type Sort = "rank" | "gain" | "stars" | "momentum";
 type Status = "live" | "updating" | "offline" | "paused" | "limited";
 
 /** GitHub search rejects queries over 256 characters, so batch repo: qualifiers. */
@@ -156,9 +156,16 @@ export default function LiveFeed({
       ? ranked.filter(({ r }) => `${r.fullName} ${r.description} ${r.language ?? ""}`.toLowerCase().includes(needle))
       : ranked;
     if (sort === "gain") list = [...list].sort((a, b) => (b.r.periodStars ?? 0) - (a.r.periodStars ?? 0));
+    if (sort === "momentum") list = [...list].sort((a, b) => (b.r.h?.mo ?? -1) - (a.r.h?.mo ?? -1));
     if (sort === "stars") list = [...list].sort((a, b) => (live[b.r.fullName] ?? b.r.stars) - (live[a.r.fullName] ?? a.r.stars));
     return list;
   }, [ranked, q, sort, live]);
+
+  // Momentum needs a few hours of build snapshots; only offer it once enough repos have it.
+  const hasMomentum = useMemo(() => feed.repos.filter((r) => r.h?.mo !== undefined).length >= 3, [feed]);
+  useEffect(() => {
+    if (sort === "momentum" && !hasMomentum) setSort("rank");
+  }, [sort, hasMomentum]);
 
   const statusText: Record<Status, string> = {
     live: "Live",
@@ -193,6 +200,7 @@ export default function LiveFeed({
             <option value="rank">Trending</option>
             <option value="gain">Top gainers</option>
             <option value="stars">Total stars</option>
+            {hasMomentum && <option value="momentum">Momentum (3h)</option>}
           </select>
         </div>
       </div>

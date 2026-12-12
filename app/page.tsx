@@ -6,6 +6,9 @@ import { fmt, fmtFull } from "@/lib/format";
 import { topNames } from "@/lib/seo";
 import { abs, SITE_DESCRIPTION } from "@/lib/site";
 import { CATEGORIES } from "@/lib/taxonomy";
+import { pageSet } from "@/lib/github";
+import { getDropped } from "@/lib/history";
+import type { Repo } from "@/lib/types";
 
 export async function generateMetadata(): Promise<Metadata> {
   const feed = await loadFeed("trending-daily");
@@ -20,16 +23,26 @@ const utcTime = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
 
 export default async function Home() {
-  const [feed, weekly, monthly, ai] = await Promise.all([
+  const [feed, weekly, monthly, ai, dropped, pages] = await Promise.all([
     loadFeed("trending-daily"),
     loadFeed("trending-weekly"),
     loadFeed("trending-monthly"),
     loadFeed("cat-ai"),
+    getDropped(6),
+    pageSet(),
   ]);
   // Fail the build instead of publishing an empty homepage; Pages keeps serving the last good one.
   if (!feed || !feed.repos.length) throw new Error(`Trending fetch failed: ${feed?.error ?? "no data"}`);
 
   const tracked = new Set([feed, weekly, monthly].flatMap((f) => f?.repos.map((r) => r.fullName) ?? [])).size;
+  // Repos that fell off today's list (from the trend history); minimal objects are enough for the mini list.
+  const droppedRepos: (Repo & { was: number })[] = dropped.map((d) => {
+    const [owner, name] = d.fullName.split("/");
+    return {
+      owner, name, fullName: d.fullName, url: `https://github.com/${d.fullName}`, description: "", language: null, languageColor: null,
+      stars: 0, forks: 0, periodStars: null, builtBy: [], page: pages.has(d.fullName), was: d.rank,
+    };
+  });
   const gainedToday = feed.repos.reduce((sum, r) => sum + (r.periodStars ?? 0), 0);
 
   const hero = (
@@ -85,12 +98,21 @@ export default async function Home() {
       base=""
       path="/"
       aside={
-        <MiniList
-          title="Hot in AI"
-          href="/category/ai/"
-          repos={(ai?.repos ?? []).slice(0, 6)}
-          label={(r) => (r.periodStars !== null ? `+${fmt(r.periodStars)}` : "")}
-        />
+        <>
+          <MiniList
+            title="Hot in AI"
+            href="/category/ai/"
+            repos={(ai?.repos ?? []).slice(0, 6)}
+            label={(r) => (r.periodStars !== null ? `+${fmt(r.periodStars)}` : "")}
+          />
+          <MiniList
+            title="Dropped off"
+            repos={droppedRepos}
+            numbered={false}
+            muted
+            label={(r) => `was #${(r as Repo & { was: number }).was}`}
+          />
+        </>
       }
     />
   );

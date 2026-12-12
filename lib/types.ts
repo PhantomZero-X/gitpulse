@@ -1,3 +1,5 @@
+import type { Trend } from "./history-core";
+
 export type Range = "daily" | "weekly" | "monthly";
 
 export const RANGES: Range[] = ["daily", "weekly", "monthly"];
@@ -42,6 +44,8 @@ export interface Repo {
   period?: Range;
   /** True when this site has a /repo/ page for it. */
   page?: boolean;
+  /** Trend history signals (streak, sparkline, rank change...), when GitPulse has history for it. */
+  h?: Trend;
 }
 
 export interface Feed {
