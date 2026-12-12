@@ -132,8 +132,14 @@ ul {
 .nav {
   display: flex;
   gap: 4px;
+  min-width: 0; /* let the flex item shrink so overflow-x can scroll */
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  /* fade the right edge so it's obvious there's more to swipe */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  padding-right: 20px;
 }
 .nav::-webkit-scrollbar {
   display: none;
@@ -252,7 +258,14 @@ ul {
   display: flex;
   gap: 8px;
   flex: 1 1 280px;
+  min-width: 0;
+  max-width: 100%;
   justify-content: flex-end;
+}
+.toolbar__controls .select {
+  flex: 0 1 auto;
+  max-width: 50%;
+  text-overflow: ellipsis;
 }
 .search,
 .select {
@@ -501,10 +514,21 @@ ul {
     margin-left: 0;
   }
   .toolbar__controls {
+    flex-basis: 100%;
     justify-content: stretch;
   }
   .search {
+    flex: 1 1 0;
+    width: 0;
     max-width: none;
+  }
+  .header__inner {
+    gap: 14px;
+    padding: 10px 16px;
+  }
+  .shell {
+    padding-left: 16px;
+    padding-right: 16px;
   }
 }
 
